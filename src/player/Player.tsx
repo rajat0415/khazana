@@ -5,6 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { usePlayerStore } from './playerStore';
 import { useInputStore } from '../ui/inputStore';
+import { useKeyboardStore } from '../ui/keyboardStore';
 import { computeJoystickMove } from './movement';
 import { rebaseOrigin, toLatLng, distance } from '../world/geo';
 import { WORLD_CONFIG, PLAYER_CONFIG } from '../config/gameConfig';
@@ -17,8 +18,16 @@ export function Player() {
 
   useFrame((_state, dt) => {
     const { stickX, stickY } = useInputStore.getState();
+    const { x: keyX, y: keyY } = useKeyboardStore.getState();
+    let vx = stickX + keyX;
+    let vy = stickY + keyY;
+    const vmag = Math.hypot(vx, vy);
+    if (vmag > 1) {
+      vx /= vmag;
+      vy /= vmag;
+    }
     const { origin, local, heading } = usePlayerStore.getState();
-    const move = computeJoystickMove(stickX, stickY, PLAYER_CONFIG.walkSpeedMS, dt);
+    const move = computeJoystickMove(vx, vy, PLAYER_CONFIG.walkSpeedMS, dt);
 
     let nextLocal = local;
     let nextHeading = heading;

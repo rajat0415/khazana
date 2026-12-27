@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { Scene } from './Scene';
 import { StartScreen } from './ui/StartScreen';
 import { Joystick } from './ui/Joystick';
+import { KeyboardInput } from './ui/KeyboardInput';
 import { Attribution } from './ui/Attribution';
 import { DevJumpPanel } from './ui/DevJumpPanel';
 import { useUiStore } from './ui/uiStore';
@@ -33,7 +34,12 @@ export default function App() {
         <Scene />
       </Canvas>
       {screen === 'start' && <StartScreen />}
-      {screen === 'playing' && <Joystick />}
+      {screen === 'playing' && (
+        <>
+          <Joystick />
+          <KeyboardInput />
+        </>
+      )}
       <Attribution />
       <DevJumpPanel />
     </div>

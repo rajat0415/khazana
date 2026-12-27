@@ -6,6 +6,7 @@ import { toLocal, type LatLng } from './geo';
 import { CHUNK_SIZE_M, type ChunkKey, chunkKeyToId } from './chunking';
 import { resolveBuildingHeight, resolveRoadWidth, colorSeed, seededTreeFillForChunk } from './geometryBuild';
 import { pointInPolygon, distanceToPolyline } from './collision';
+import { clipRingToRect, ringBBoxIntersectsRect } from './polygonClip';
 import type { AreaData, BuildingData, ChunkData, RoadClass, RoadSegmentData, TreeData } from './types';
 
 const MAJOR_CLASSES = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'rail']);
@@ -31,11 +32,39 @@ function withinChunk(k: ChunkKey, x: number, y: number): boolean {
   return x >= x0 && x < x0 + CHUNK_SIZE_M && y >= y0 && y < y0 + CHUNK_SIZE_M;
 }
 
-export function buildChunkData(
-  features: DecodedFeature[],
-  origin: LatLng,
+/**
+ * Area features (water/park/landcover) are often huge in real OSM data —
+ * OpenMapTiles commonly draws one landcover shape for a whole region. If we
+ * owned the whole feature by whichever chunk holds its first vertex (like
+ * buildings/roads do), that one chunk would render a shape many times its
+ * own size, dwarfing everything near the player. Instead: every chunk whose
+ * area the ring actually overlaps gets its own clipped slice, so a big park
+ * shows up correctly-sized in each chunk it really covers, without
+ * duplicating geometry (each chunk only gets the sliver that's its own).
+ */
+function clipAreaToChunk(
   key: ChunkKey,
-): ChunkData {
+  ring: readonly [number, number][],
+  holes: readonly [number, number][][],
+): { ring: [number, number][]; holes: [number, number][][] } | null {
+  const x0 = key.cx * CHUNK_SIZE_M;
+  const y0 = key.cy * CHUNK_SIZE_M;
+  const x1 = x0 + CHUNK_SIZE_M;
+  const y1 = y0 + CHUNK_SIZE_M;
+  if (!ringBBoxIntersectsRect(ring, x0, y0, x1, y1)) return null;
+
+  const clippedRing = clipRingToRect(ring, x0, y0, x1, y1);
+  if (clippedRing.length < 3) return null;
+
+  const clippedHoles = holes
+    .filter((h) => ringBBoxIntersectsRect(h, x0, y0, x1, y1))
+    .map((h) => clipRingToRect(h, x0, y0, x1, y1))
+    .filter((h) => h.length >= 3);
+
+  return { ring: clippedRing, holes: clippedHoles };
+}
+
+export function buildChunkData(features: DecodedFeature[], origin: LatLng, key: ChunkKey): ChunkData {
   const buildings: BuildingData[] = [];
   const roads: RoadSegmentData[] = [];
   const areas: AreaData[] = [];
@@ -43,16 +72,38 @@ export function buildChunkData(
   for (const f of features) {
     if (f.rings.length === 0 || f.rings[0].length === 0) continue;
     const localRings = f.rings.map((r) => toLocalRing(origin, r));
+
+    const isArea =
+      f.geomType === 3 &&
+      (f.layer === 'water' ||
+        f.layer === 'park' ||
+        (f.layer === 'landcover' && GREEN_LANDCOVER_CLASSES.has(String(f.properties.class ?? ''))));
+
+    if (isArea) {
+      const clipped = clipAreaToChunk(key, localRings[0], localRings.slice(1));
+      if (!clipped) continue;
+      areas.push({
+        ring: clipped.ring,
+        holes: clipped.holes,
+        kind: f.layer === 'water' ? 'water' : 'green',
+      });
+      continue;
+    }
+
+    // Buildings and roads are normally small next to a 100m chunk, so
+    // simple first-vertex ownership (no clipping) is fine for them.
     const [firstX, firstY] = localRings[0][0];
     if (!withinChunk(key, firstX, firstY)) continue;
 
     if (f.layer === 'building' && f.geomType === 3) {
       const footprint = localRings[0];
+      const holes = localRings.slice(1);
       const renderHeight = Number(f.properties.render_height) || undefined;
       const heightM = resolveBuildingHeight(renderHeight, firstX, firstY);
       const renderMinHeight = Number(f.properties.render_min_height) || 0;
       buildings.push({
         footprint,
+        holes,
         heightM,
         baseM: renderMinHeight,
         seed: colorSeed(firstX, firstY),
@@ -65,19 +116,9 @@ export function buildChunkData(
         roads.push({
           points: line,
           cls: roadClass,
-          widthM: resolveRoadWidth(roadClass, PATH_LIKE_CLASSES.has(cls)),
+          widthM: resolveRoadWidth(roadClass, PATH_LIKE_CLASSES.has(cls), cls),
         });
       }
-    } else if (f.layer === 'water' && f.geomType === 3) {
-      areas.push({ ring: localRings[0], kind: 'water' });
-    } else if (f.layer === 'park' && f.geomType === 3) {
-      areas.push({ ring: localRings[0], kind: 'green' });
-    } else if (
-      f.layer === 'landcover' &&
-      f.geomType === 3 &&
-      GREEN_LANDCOVER_CLASSES.has(String(f.properties.class ?? ''))
-    ) {
-      areas.push({ ring: localRings[0], kind: 'green' });
     }
   }
 

@@ -11,16 +11,28 @@ export const MIN_FLOORS = BUILDING_CONFIG.minFloors;
 export const MAX_FLOORS = BUILDING_CONFIG.maxFloors;
 
 /**
+ * OpenMapTiles emits render_height = 5 as its own fallback when OSM has no
+ * height/building:levels tag for a feature — it's not a real measurement.
+ * Treat it the same as "missing" so we don't flatten every unmapped
+ * building to exactly 5m.
+ */
+const DEFAULT_SENTINEL_HEIGHT_M = 5;
+const SENTINEL_TOLERANCE_M = 0.05;
+
+/**
  * Resolve a building's height in metres. Uses render_height from the tile
- * when present and plausible; otherwise falls back to a seeded 2-5 floor
- * building so skylines still vary realistically without mapped data.
+ * when present, plausible, and not OpenMapTiles' own unknown-height
+ * default; otherwise falls back to a seeded 2-5 floor building so skylines
+ * still vary realistically without mapped data.
  */
 export function resolveBuildingHeight(
   renderHeightM: number | undefined,
   seedX: number,
   seedY: number,
 ): number {
-  if (renderHeightM && renderHeightM > 1 && renderHeightM < 300) {
+  const isSentinelDefault =
+    renderHeightM !== undefined && Math.abs(renderHeightM - DEFAULT_SENTINEL_HEIGHT_M) < SENTINEL_TOLERANCE_M;
+  if (renderHeightM && renderHeightM > 1 && renderHeightM < 300 && !isSentinelDefault) {
     return renderHeightM;
   }
   const floors = seededInt(seedX, seedY, 11, MIN_FLOORS, MAX_FLOORS + 1);
@@ -32,7 +44,25 @@ const ROAD_WIDTH_M: Record<RoadClass, number> = {
   minor: 6,
 };
 
-export function resolveRoadWidth(cls: RoadClass, mapTagIsPathLike: boolean): number {
+/** Real-world-ish widths by OSM/OpenMapTiles road class, carriageway only. */
+const ROAD_WIDTH_BY_RAW_CLASS: Record<string, number> = {
+  motorway: 15,
+  trunk: 13,
+  primary: 11,
+  secondary: 9,
+  tertiary: 7,
+  rail: 4,
+  minor: 6,
+  service: 4,
+  path: 2.5,
+  pedestrian: 3,
+  track: 2.5,
+};
+
+export function resolveRoadWidth(cls: RoadClass, mapTagIsPathLike: boolean, rawClass?: string): number {
+  if (rawClass && rawClass in ROAD_WIDTH_BY_RAW_CLASS) {
+    return ROAD_WIDTH_BY_RAW_CLASS[rawClass];
+  }
   const base = ROAD_WIDTH_M[cls];
   return mapTagIsPathLike ? base * 0.45 : base;
 }

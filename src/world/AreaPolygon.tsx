@@ -1,4 +1,5 @@
-// Flat water / green-space polygon from mapped landcover, park or water.
+// Flat water / green-space polygon from mapped landcover, park or water,
+// with any mapped holes (e.g. an island in a lake) cut out.
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import type { AreaData } from './types';
@@ -10,6 +11,15 @@ export function AreaPolygon({ area }: { area: AreaData }) {
       if (i === 0) shape.moveTo(x, y);
       else shape.lineTo(x, y);
     });
+    for (const hole of area.holes) {
+      if (hole.length < 3) continue;
+      const path = new THREE.Path();
+      hole.forEach(([x, y], i) => {
+        if (i === 0) path.moveTo(x, y);
+        else path.lineTo(x, y);
+      });
+      shape.holes.push(path);
+    }
     const geo = new THREE.ShapeGeometry(shape);
     geo.rotateX(-Math.PI / 2);
     return geo;

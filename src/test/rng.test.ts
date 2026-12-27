@@ -28,4 +28,15 @@ describe('seeded generation', () => {
     const h = resolveBuildingHeight(0, 1, 1);
     expect(h).toBeGreaterThanOrEqual(MIN_FLOORS * FLOOR_HEIGHT_M);
   });
+
+  it('treats render_height exactly 5 as OpenMapTiles\' unknown-height default, not a real height', () => {
+    const h = resolveBuildingHeight(5, 42, 42);
+    expect(h).not.toBe(5);
+    expect(h).toBeGreaterThanOrEqual(MIN_FLOORS * FLOOR_HEIGHT_M);
+    expect(h).toBeLessThanOrEqual(MAX_FLOORS * FLOOR_HEIGHT_M);
+  });
+
+  it('still accepts a real height close to but not exactly 5', () => {
+    expect(resolveBuildingHeight(5.8, 1, 1)).toBe(5.8);
+  });
 });

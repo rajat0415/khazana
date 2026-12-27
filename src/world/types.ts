@@ -4,7 +4,11 @@
 export interface BuildingData {
   /** Outer footprint ring, local metres, closed or open (first != last ok). */
   footprint: [number, number][];
+  /** Hole rings (courtyards etc.), local metres. */
+  holes: [number, number][][];
   heightM: number;
+  /** True ground level. baseM is where the footprint sits, which can be
+   * above ground for a raised structure (render_min_height > 0). */
   baseM: number;
   /** Stable seed for this building's facade colour/windows. */
   seed: number;
@@ -21,6 +25,8 @@ export interface RoadSegmentData {
 export interface AreaData {
   /** Outer ring, local metres. */
   ring: [number, number][];
+  /** Hole rings, local metres. */
+  holes: [number, number][][];
   kind: 'water' | 'green';
 }
 

@@ -3,7 +3,7 @@
 // causes a visible freeze.
 /// <reference lib="webworker" />
 import { resolveTileUrlTemplate, fetchTile, TILE_MAX_ZOOM } from '../tiles';
-import { tilesForLngLatBBox } from '../tileMath';
+import { lngLatToTile } from '../tileMath';
 import { decodeTile, type DecodedFeature } from '../decode';
 import { buildChunkData } from '../buildChunkData';
 import { toLatLng } from '../geo';
@@ -27,20 +27,18 @@ async function getTileFeatures(template: string, tile: { z: number; x: number; y
 async function handleLoadChunk(req: Extract<WorkerRequest, { type: 'loadChunk' }>) {
   const template = await resolveTileUrlTemplate();
 
-  const x0 = req.cx * CHUNK_SIZE_M;
-  const y0 = req.cy * CHUNK_SIZE_M;
-  const corners = [
-    toLatLng(req.origin, { x: x0, y: y0 }),
-    toLatLng(req.origin, { x: x0 + CHUNK_SIZE_M, y: y0 + CHUNK_SIZE_M }),
-  ];
-  const west = Math.min(corners[0].lng, corners[1].lng);
-  const east = Math.max(corners[0].lng, corners[1].lng);
-  const south = Math.min(corners[0].lat, corners[1].lat);
-  const north = Math.max(corners[0].lat, corners[1].lat);
+  // Use exactly one tile — the one containing the chunk's centre — rather
+  // than every tile the chunk's bbox touches. A chunk (100m) is tiny next
+  // to a z14 tile (~1-2km), so this only loses the rare sliver of a chunk
+  // that straddles a tile seam, and in exchange avoids ever decoding the
+  // same real-world feature twice from two overlapping tiles (which showed
+  // up as duplicate/flickering buildings and roads).
+  const x0 = (req.cx + 0.5) * CHUNK_SIZE_M;
+  const y0 = (req.cy + 0.5) * CHUNK_SIZE_M;
+  const center = toLatLng(req.origin, { x: x0, y: y0 });
+  const tile = lngLatToTile(center.lng, center.lat, TILE_MAX_ZOOM);
 
-  const tiles = tilesForLngLatBBox(west, south, east, north, TILE_MAX_ZOOM);
-  const featureLists = await Promise.all(tiles.map((t) => getTileFeatures(template, t)));
-  const features = featureLists.flat();
+  const features = await getTileFeatures(template, tile);
 
   const chunk = buildChunkData(features, req.origin, { cx: req.cx, cy: req.cy });
   const response: WorkerResponse = { type: 'chunkReady', requestId: req.requestId, chunk };

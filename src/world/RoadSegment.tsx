@@ -4,13 +4,27 @@ import * as THREE from 'three';
 import { toThreeXZ } from './toThree';
 import type { RoadSegmentData } from './types';
 
+// Separate heights per class so a major road crossing a minor one doesn't
+// z-fight/flicker where they overlap, plus a small polygonOffset as a second
+// safety net for any coplanar overlap within the same class.
+const ROAD_Y: Record<RoadSegmentData['cls'], number> = {
+  major: 0.03,
+  minor: 0.02,
+};
+
 export function RoadSegment({ road }: { road: RoadSegmentData }) {
   const geometry = useMemo(() => buildRibbon(road.points, road.widthM), [road.points, road.widthM]);
   const color = road.cls === 'major' ? '#d9b45f' : '#e8d49a';
 
   return (
-    <mesh geometry={geometry} position={[0, 0.02, 0]} receiveShadow>
-      <meshStandardMaterial color={color} side={THREE.DoubleSide} />
+    <mesh geometry={geometry} position={[0, ROAD_Y[road.cls], 0]} receiveShadow>
+      <meshStandardMaterial
+        color={color}
+        side={THREE.DoubleSide}
+        polygonOffset
+        polygonOffsetFactor={road.cls === 'major' ? -1 : -2}
+        polygonOffsetUnits={1}
+      />
     </mesh>
   );
 }
