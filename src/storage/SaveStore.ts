@@ -6,6 +6,7 @@ export interface SavedProgress {
   finds: number;
   itemCounts: Record<number, number>;
   cameraMode?: string;
+  character?: string;
 }
 
 export interface SaveStore {

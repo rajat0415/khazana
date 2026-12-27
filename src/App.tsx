@@ -4,6 +4,8 @@ import { Scene } from './Scene';
 import { StartScreen } from './ui/StartScreen';
 import { Joystick } from './ui/Joystick';
 import { KeyboardInput } from './ui/KeyboardInput';
+import { CameraViewButton } from './ui/CameraViewButton';
+import { Minimap } from './ui/Minimap';
 import { Attribution } from './ui/Attribution';
 import { DevJumpPanel } from './ui/DevJumpPanel';
 import { useUiStore } from './ui/uiStore';
@@ -38,6 +40,8 @@ export default function App() {
         <>
           <Joystick />
           <KeyboardInput />
+          <CameraViewButton />
+          <Minimap />
         </>
       )}
       <Attribution />

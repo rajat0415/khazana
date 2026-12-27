@@ -1,0 +1,7 @@
+{
+  "watch": ["src", "index.html", "vite.config.ts", "public"],
+  "ext": "ts,tsx,js,jsx,css,html,json,glb",
+  "ignore": ["src/test/**", "node_modules", "dist"],
+  "exec": "vite",
+  "delay": 300
+}

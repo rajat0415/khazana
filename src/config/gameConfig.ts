@@ -31,6 +31,9 @@ export const CAMERA_CONFIG = {
   overShoulderDistanceM: 1.5,
   firstPersonEyeHeightM: 1.6,
   birdsEyeHeightM: 40,
+  /** Pinch-to-zoom range for the third-person view. */
+  minZoomM: 1.8,
+  maxZoomM: 9,
 } as const;
 
 /** One item definition: name, point value, rarity weight (used for

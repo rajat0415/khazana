@@ -3,12 +3,15 @@
 import { useState, type CSSProperties } from 'react';
 import { useUiStore } from './uiStore';
 import { usePlayerStore } from '../player/playerStore';
+import { useCharacterStore } from '../player/characterStore';
 import { device } from '../device';
 import { WORLD_CONFIG } from '../config/gameConfig';
 
 export function StartScreen() {
   const [loading, setLoading] = useState(false);
   const locationError = useUiStore((s) => s.locationError);
+  const character = useCharacterStore((s) => s.character);
+  const setCharacter = useCharacterStore((s) => s.setCharacter);
 
   const startAt = (lat: number, lng: number) => {
     usePlayerStore.getState().setOrigin({ lat, lng });
@@ -59,6 +62,24 @@ export function StartScreen() {
       <p style={{ maxWidth: '30ch', margin: 0 }}>
         Treasure is buried in real streets near you. Walk, follow the beeps, and dig it up.
       </p>
+      <div role="radiogroup" aria-label="Choose a character" style={{ display: 'flex', gap: 10 }}>
+        <button
+          role="radio"
+          aria-checked={character === 'man'}
+          onClick={() => setCharacter('man')}
+          style={{ ...characterButtonStyle, outline: character === 'man' ? '3px solid #2b1a10' : 'none' }}
+        >
+          🧑 Man
+        </button>
+        <button
+          role="radio"
+          aria-checked={character === 'woman'}
+          onClick={() => setCharacter('woman')}
+          style={{ ...characterButtonStyle, outline: character === 'woman' ? '3px solid #2b1a10' : 'none' }}
+        >
+          👩 Woman
+        </button>
+      </div>
       <button onClick={useMyLocation} disabled={loading} style={buttonStyle}>
         {loading ? 'Finding you…' : 'Use my location'}
       </button>
@@ -69,6 +90,19 @@ export function StartScreen() {
     </div>
   );
 }
+
+const characterButtonStyle: CSSProperties = {
+  font: 'inherit',
+  fontWeight: 700,
+  fontSize: 16,
+  minHeight: 44,
+  padding: '6px 18px',
+  border: 0,
+  borderRadius: 22,
+  background: '#fff6dc',
+  color: '#2b1a10',
+  cursor: 'pointer',
+};
 
 const buttonStyle: CSSProperties = {
   font: 'inherit',

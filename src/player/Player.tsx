@@ -1,5 +1,6 @@
-// Stand-in human-scale player (1.7m) for Phase 1. Replaced by a rigged,
-// animated GLB in Phase 2 — movement/heading logic here stays the same.
+// Human-scale (1.7m) player. Movement/heading math is camera-relative: the
+// joystick/keyboard "forward" means "the way the camera is currently
+// looking," like a typical third-person game.
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -10,6 +11,9 @@ import { computeJoystickMove } from './movement';
 import { rebaseOrigin, toLatLng, distance } from '../world/geo';
 import { WORLD_CONFIG, PLAYER_CONFIG } from '../config/gameConfig';
 import { toThreeXZ, headingToThreeRotationY } from '../world/toThree';
+import { useCameraStore } from '../camera/cameraStore';
+import { effectiveYaw, rotateStickByYaw } from '../camera/cameraMath';
+import { PlayerModel } from './PlayerModel';
 
 export const PLAYER_GROUP_NAME = 'khazana-player';
 
@@ -19,14 +23,17 @@ export function Player() {
   useFrame((_state, dt) => {
     const { stickX, stickY } = useInputStore.getState();
     const { x: keyX, y: keyY } = useKeyboardStore.getState();
-    let vx = stickX + keyX;
-    let vy = stickY + keyY;
-    const vmag = Math.hypot(vx, vy);
-    if (vmag > 1) {
-      vx /= vmag;
-      vy /= vmag;
+    let sx = stickX + keyX;
+    let sy = stickY + keyY;
+    const smag = Math.hypot(sx, sy);
+    if (smag > 1) {
+      sx /= smag;
+      sy /= smag;
     }
+
     const { origin, local, heading } = usePlayerStore.getState();
+    const { orbitYaw } = useCameraStore.getState();
+    const [vx, vy] = rotateStickByYaw(sx, sy, effectiveYaw(heading, orbitYaw));
     const move = computeJoystickMove(vx, vy, PLAYER_CONFIG.walkSpeedMS, dt);
 
     let nextLocal = local;
@@ -52,28 +59,11 @@ export function Player() {
     }
   });
 
+  const moving = usePlayerStore((s) => s.moving);
+
   return (
     <group ref={groupRef} name={PLAYER_GROUP_NAME}>
-      {/* Legs */}
-      <mesh position={[0, PLAYER_CONFIG.heightM * 0.27, 0]}>
-        <cylinderGeometry args={[0.16, 0.14, PLAYER_CONFIG.heightM * 0.5, 10]} />
-        <meshStandardMaterial color="#2b4a7a" />
-      </mesh>
-      {/* Torso */}
-      <mesh position={[0, PLAYER_CONFIG.heightM * 0.62, 0]}>
-        <capsuleGeometry args={[0.24, PLAYER_CONFIG.heightM * 0.35, 4, 12]} />
-        <meshStandardMaterial color="#e4572e" />
-      </mesh>
-      {/* Head */}
-      <mesh position={[0, PLAYER_CONFIG.heightM * 0.94, 0]}>
-        <sphereGeometry args={[0.13, 16, 14]} />
-        <meshStandardMaterial color="#a8683c" />
-      </mesh>
-      {/* Metal detector stand-in */}
-      <mesh position={[0.35, 0.45, 0.45]} rotation={[-0.9, 0, 0]}>
-        <cylinderGeometry args={[0.02, 0.02, 1.1, 8]} />
-        <meshStandardMaterial color="#37474f" />
-      </mesh>
+      <PlayerModel moving={moving} />
     </group>
   );
 }

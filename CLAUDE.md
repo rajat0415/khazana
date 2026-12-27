@@ -5,9 +5,14 @@ for the game rules (reference only — **never edit that file**, it does not run
 
 ## Current phase
 
-**Phase 1 — in progress.** Automatic world generation from any location,
-true-scale streets and buildings, stand-in player, joystick movement,
-third-person camera. Not yet built/verified: see "Phase checklist" below.
+**Phase 2 — built, awaiting OK.** Phase 1 (automatic world generation,
+true-scale streets/buildings, joystick+keyboard movement) is done, including
+the MultiPolygon and area-clipping fixes. Phase 2 adds: a rigged, animated
+CC0 human (idle/walk crossfade, holding a metal detector), a man/woman
+character choice (currently one shared mesh with a colour tint — see
+CREDITS.md "known gap"), all 4 camera views with drag-to-look, pinch-zoom,
+smooth transitions and camera-vs-building collision, camera-relative
+movement, and a minimap that never shows treasure.
 
 ## Commands
 
@@ -25,8 +30,8 @@ third-person camera. Not yet built/verified: see "Phase checklist" below.
   player up or buildings down to "make things visible."
 - **Feature folders**: `world/`, `player/`, `camera/`, `hunt/`, `items/`,
   `ui/`, `device/`, `storage/`, `config/`. Pure/testable logic (geo math,
-  seeded generation, chunking, movement math, scoring) must not import
-  Three.js or React — keep it unit-testable without a browser.
+  seeded generation, chunking, movement math, scoring, camera math) must not
+  import Three.js or React — keep it unit-testable without a browser.
 - **`device/`** is the only code allowed to touch `navigator.geolocation`,
   `DeviceMotionEvent`, or `navigator.vibrate`. Game code imports `device`
   from `src/device/index.ts`. This is the seam for a future Capacitor
@@ -34,10 +39,11 @@ third-person camera. Not yet built/verified: see "Phase checklist" below.
 - **`storage/`** is the only code allowed to touch `localStorage`. Game code
   imports `saveStore` from `src/storage/index.ts`. This is the seam for a
   future Supabase-backed store (login, leaderboard) — **do not add
-  Supabase yet**.
+  Supabase yet**. It now also persists the chosen camera view and character.
 - **`src/config/gameConfig.ts`** is the single file for tunable numbers and
   content: items, points, dig/detector radii, chunk size, load radius,
-  camera distances, default home location. Don't hardcode these elsewhere.
+  camera distances/zoom range, default home location. Don't hardcode these
+  elsewhere.
 - **Tile URL is never hardcoded.** Always resolve it at runtime from
   `https://tiles.openfreemap.org/planet` (see `src/world/tiles.ts`).
 - **Tile decoding happens in a Web Worker** (`src/world/worker/world.worker.ts`).
@@ -48,15 +54,22 @@ third-person camera. Not yet built/verified: see "Phase checklist" below.
   every visit and every phone.
 - **Never invent buildings.** Sparse areas get trees/ground fill, never
   fabricated buildings, per the game rules.
+- **Camera collision must ignore raised structures.** A building with
+  `baseM > 0` (on pillars) isn't a ground-level wall — including it in
+  camera-vs-building collision blocks the camera the instant the player
+  stands under one (see `src/camera/CameraRig.tsx` and the
+  `collideCameraAgainstBuildings` test for "encloses the player" in
+  `cameraMath.test.ts`).
 - **Location privacy**: GPS position never leaves the device except as part
   of a map tile request. No analytics, no server of our own yet.
 - Do not use Pokémon names, characters, artwork, or a copied interface.
 
 ## Phase checklist
 
-1. Automatic world, true-scale streets/buildings, stand-in player, joystick,
-   third-person camera. **(current)**
+1. Automatic world, true-scale streets/buildings, joystick+keyboard
+   movement, third-person camera. **Done.**
 2. Animated rigged humans, all 4 camera views, camera collision, minimap.
+   **Built — awaiting OK.**
 3. Detector heat, coins, digging, items, points, sound.
 4. Building detail (windows/shopfronts/roofs), street objects, pedestrians,
    lighting, quality tiers.
