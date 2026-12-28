@@ -2,12 +2,16 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { usePlayerStore } from './player/playerStore';
-import { useWorldStore } from './world/worldStore';
+import { useHuntStore } from './hunt/huntStore';
+import { useInputStore } from './ui/inputStore';
+import { useKeyboardStore } from './ui/keyboardStore';
 
 if (import.meta.env.DEV) {
   (window as unknown as Record<string, unknown>).__khazana = {
     player: usePlayerStore,
-    world: useWorldStore,
+    hunt: useHuntStore,
+    input: useInputStore,
+    keyboard: useKeyboardStore,
   };
 }
 

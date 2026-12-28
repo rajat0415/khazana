@@ -32,3 +32,11 @@ export function computeJoystickMove(
     heading: Math.atan2(nx, ny),
   };
 }
+
+/** Steps `current` degrees toward `target` degrees by at most `maxStepDeg`, the short way round. */
+export function lerpAngleDeg(current: number, target: number, maxStepDeg: number): number {
+  let diff = ((target - current + 180) % 360) - 180;
+  if (diff < -180) diff += 360;
+  const step = Math.max(-maxStepDeg, Math.min(maxStepDeg, diff));
+  return current + step;
+}

@@ -2,6 +2,7 @@
 // local) — matches the local-metres convention used everywhere else.
 import { useRef } from 'react';
 import { useInputStore } from './inputStore';
+import { COLOR } from './theme';
 
 const RADIUS_PX = 42;
 
@@ -57,8 +58,9 @@ export function Joystick() {
         width: 124,
         height: 124,
         borderRadius: '50%',
-        background: 'rgba(255,246,220,0.69)',
-        border: '4px solid #fff',
+        background: 'rgba(27, 17, 69, 0.55)',
+        border: `2px solid ${COLOR.panelBorder}`,
+        boxShadow: `inset 0 0 0 1px rgba(0,0,0,0.2)`,
         touchAction: 'none',
         userSelect: 'none',
       }}
@@ -72,7 +74,8 @@ export function Joystick() {
           width: 48,
           height: 48,
           borderRadius: '50%',
-          background: '#2b1a10',
+          background: COLOR.gold,
+          boxShadow: '0 2px 8px rgba(0,0,0,0.35)',
           pointerEvents: 'none',
         }}
       />

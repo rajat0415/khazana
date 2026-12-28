@@ -22,7 +22,7 @@ export const BUILDING_CONFIG = {
 
 export const PLAYER_CONFIG = {
   heightM: 1.7,
-  walkSpeedMS: 1.4,
+  walkSpeedMS: 4.5,
   runSpeedMS: 3.2,
 } as const;
 

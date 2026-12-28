@@ -3,19 +3,21 @@
 import { useState, type CSSProperties } from 'react';
 import { useUiStore } from './uiStore';
 import { usePlayerStore } from '../player/playerStore';
-import { useCharacterStore } from '../player/characterStore';
+import { useHuntStore } from '../hunt/huntStore';
+import { unlockAudio } from '../hunt/sound';
 import { device } from '../device';
 import { WORLD_CONFIG } from '../config/gameConfig';
 
 export function StartScreen() {
   const [loading, setLoading] = useState(false);
   const locationError = useUiStore((s) => s.locationError);
-  const character = useCharacterStore((s) => s.character);
-  const setCharacter = useCharacterStore((s) => s.setCharacter);
 
   const startAt = (lat: number, lng: number) => {
+    unlockAudio();
     usePlayerStore.getState().setOrigin({ lat, lng });
     usePlayerStore.getState().setLocal({ x: 0, y: 0 });
+    useHuntStore.getState().setCoins([]);
+    useHuntStore.getState().requestBury();
     useUiStore.getState().setScreen('playing');
   };
 
@@ -49,70 +51,56 @@ export function StartScreen() {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 16,
+        gap: 18,
         textAlign: 'center',
         padding: 20,
-        background: '#86bf4ed9',
+        background: 'linear-gradient(180deg, #1b1145 0%, #241a58 100%)',
         zIndex: 10,
-        fontFamily: "'Baloo 2', system-ui, sans-serif",
-        color: '#2b1a10',
+        fontFamily: "'Segoe UI', system-ui, sans-serif",
+        color: '#f1eaff',
       }}
     >
-      <h1 style={{ fontSize: 48, margin: 0 }}>Khazana</h1>
-      <p style={{ maxWidth: '30ch', margin: 0 }}>
-        Treasure is buried in real streets near you. Walk, follow the beeps, and dig it up.
+      <h1 style={{ fontSize: 44, margin: 0, letterSpacing: 1, color: '#ffd447' }}>KHAZANA</h1>
+      <p style={{ maxWidth: '32ch', margin: 0, color: '#d8ceff', fontSize: 15 }}>
+        Treasure is buried in the real streets near you. Walk, follow the signal, and dig it up.
       </p>
-      <div role="radiogroup" aria-label="Choose a character" style={{ display: 'flex', gap: 10 }}>
-        <button
-          role="radio"
-          aria-checked={character === 'man'}
-          onClick={() => setCharacter('man')}
-          style={{ ...characterButtonStyle, outline: character === 'man' ? '3px solid #2b1a10' : 'none' }}
-        >
-          🧑 Man
-        </button>
-        <button
-          role="radio"
-          aria-checked={character === 'woman'}
-          onClick={() => setCharacter('woman')}
-          style={{ ...characterButtonStyle, outline: character === 'woman' ? '3px solid #2b1a10' : 'none' }}
-        >
-          👩 Woman
-        </button>
-      </div>
-      <button onClick={useMyLocation} disabled={loading} style={buttonStyle}>
+      <button onClick={useMyLocation} disabled={loading} style={primaryButtonStyle}>
         {loading ? 'Finding you…' : 'Use my location'}
       </button>
-      <button onClick={playNallurhalli} style={{ ...buttonStyle, background: '#fff6dc', color: '#2b1a10' }}>
+      <button onClick={playNallurhalli} style={secondaryButtonStyle}>
         Play in Nallurhalli
       </button>
-      {locationError && <p role="status">{locationError}</p>}
+      {locationError && (
+        <p role="status" style={{ color: '#ff5fa2', fontSize: 13, maxWidth: '32ch' }}>
+          {locationError}
+        </p>
+      )}
     </div>
   );
 }
 
-const characterButtonStyle: CSSProperties = {
+const primaryButtonStyle: CSSProperties = {
   font: 'inherit',
   fontWeight: 700,
-  fontSize: 16,
-  minHeight: 44,
-  padding: '6px 18px',
+  fontSize: 18,
+  minHeight: 52,
+  padding: '8px 30px',
   border: 0,
-  borderRadius: 22,
-  background: '#fff6dc',
-  color: '#2b1a10',
+  borderRadius: 10,
+  background: '#ffd447',
+  color: '#1b1145',
   cursor: 'pointer',
 };
 
-const buttonStyle: CSSProperties = {
+const secondaryButtonStyle: CSSProperties = {
   font: 'inherit',
-  fontWeight: 800,
-  fontSize: 20,
-  minHeight: 54,
+  fontWeight: 600,
+  fontSize: 16,
+  minHeight: 48,
   padding: '8px 26px',
-  border: 0,
-  borderRadius: 27,
-  background: '#2b1a10',
-  color: '#fff6dc',
+  border: '1px solid #4d2fb0',
+  borderRadius: 10,
+  background: 'rgba(77,47,176,0.35)',
+  color: '#f1eaff',
   cursor: 'pointer',
 };
